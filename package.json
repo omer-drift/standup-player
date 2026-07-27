@@ -1,0 +1,37 @@
+{
+  "name": "daily-brief-previewer",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Keyboard-first Daily Brief Previewer — a standup ritual that replaces Jira's person-walker standup.",
+  "scripts": {
+    "sync:schema": "node scripts/sync-schema.mjs",
+    "predev": "pnpm sync:schema",
+    "dev": "vite",
+    "pretest": "pnpm sync:schema",
+    "test": "vitest run",
+    "prebuild": "pnpm sync:schema",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b --noEmit"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^7.0.0",
+    "@testing-library/react": "^16.3.2",
+    "@types/node": "^26.1.2",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "jsdom": "^30.0.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0",
+    "vitest": "^4.1.10"
+  }
+}

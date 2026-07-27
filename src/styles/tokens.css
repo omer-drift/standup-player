@@ -1,0 +1,56 @@
+:root {
+  /* Typography */
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-body: "Space Grotesk", "Segoe UI", Helvetica, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Neutral ink + surface ramp (warm, light-first) */
+  --ink-900: #17161c;
+  --ink-700: #35333f;
+  --ink-500: #5c5966;
+  --ink-400: #7c7986;
+  --ink-300: #a6a3b0;
+  --surface-0: #f4f1ec;
+  --surface-1: #fbfaf7;
+  --surface-2: #ffffff;
+  --line: #e6e1d8;
+  --line-strong: #d6d0c4;
+
+  /* Scope / accent color tokens */
+  --c-teal: #0f766e;
+  --c-red: #be123c;
+  --c-amber: #b45309;
+  --c-blue: #1d4ed8;
+  --c-violet: #6d28d9;
+  --c-slate: #475569;
+
+  /* Derived soft tints (background chips / halos) */
+  --c-teal-soft: color-mix(in srgb, var(--c-teal) 12%, white);
+  --c-red-soft: color-mix(in srgb, var(--c-red) 12%, white);
+  --c-amber-soft: color-mix(in srgb, var(--c-amber) 14%, white);
+  --c-blue-soft: color-mix(in srgb, var(--c-blue) 12%, white);
+  --c-violet-soft: color-mix(in srgb, var(--c-violet) 12%, white);
+  --c-slate-soft: color-mix(in srgb, var(--c-slate) 12%, white);
+
+  /* Elevation */
+  --shadow-sm: 0 1px 2px rgba(23, 22, 28, 0.06), 0 2px 8px rgba(23, 22, 28, 0.04);
+  --shadow-md: 0 4px 12px rgba(23, 22, 28, 0.08), 0 12px 32px rgba(23, 22, 28, 0.08);
+  --shadow-lg: 0 12px 28px rgba(23, 22, 28, 0.12), 0 28px 64px rgba(23, 22, 28, 0.14);
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+
+  --accent: var(--c-blue);
+  --accent-soft: var(--c-blue-soft);
+
+  --maxw: 1200px;
+}
+
+/* Scope accent helper: set --accent + --accent-soft from a token name. */
+[data-accent="teal"] { --accent: var(--c-teal); --accent-soft: var(--c-teal-soft); }
+[data-accent="red"] { --accent: var(--c-red); --accent-soft: var(--c-red-soft); }
+[data-accent="amber"] { --accent: var(--c-amber); --accent-soft: var(--c-amber-soft); }
+[data-accent="blue"] { --accent: var(--c-blue); --accent-soft: var(--c-blue-soft); }
+[data-accent="violet"] { --accent: var(--c-violet); --accent-soft: var(--c-violet-soft); }
+[data-accent="slate"] { --accent: var(--c-slate); --accent-soft: var(--c-slate-soft); }

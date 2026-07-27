@@ -1,0 +1,272 @@
+{
+  "schemaVersion": 2,
+  "meta": {
+    "id": "daily-2026-07-27-leaderboard-demo",
+    "date": "2026-07-27",
+    "timezone": "UTC",
+    "generatedAt": "2026-07-27T22:15:00Z",
+    "title": "Monday Team Daily",
+    "subtitle": "Leaderboard visualization showcase",
+    "team": {
+      "key": "example_team",
+      "name": "Example Product Team"
+    },
+    "sources": [
+      "code-host",
+      "issues"
+    ],
+    "channel": "#example-daily"
+  },
+  "ritual": {
+    "flow": [
+      "insights",
+      "people"
+    ],
+    "insightsMode": "cards",
+    "peopleMode": "walker",
+    "defaultSecondsPerPerson": 120,
+    "openingPrompt": "Celebrate customer impact, then walk the team."
+  },
+  "scopes": [
+    {
+      "key": "shipped",
+      "label": "Shipped",
+      "icon": "package",
+      "color": "teal",
+      "description": "Released customer-facing work",
+      "sortOrder": 1
+    }
+  ],
+  "insights": [
+    {
+      "id": "ins-releases",
+      "title": "Releases",
+      "subtitle": "3 releases today · ranked by customer-facing leverage",
+      "icon": "rocket",
+      "accent": "violet",
+      "priority": 0,
+      "cards": [
+        {
+          "id": "card-release-count",
+          "title": "Three releases landed today",
+          "summary": "v0.322 through v0.324 moved from merge to production.",
+          "emoji": "🚀",
+          "highlight": true,
+          "source": "code-host",
+          "metrics": [
+            {
+              "label": "Releases",
+              "value": 3
+            },
+            {
+              "label": "Latest",
+              "value": "v0.324.0"
+            }
+          ],
+          "tags": [
+            "ship"
+          ]
+        },
+        {
+          "id": "card-impact-leaderboard",
+          "title": "Who moved the needle",
+          "summary": "Today’s strongest shipped outcomes, ranked by customer impact rather than PR count or lines changed.",
+          "emoji": "🏆",
+          "highlight": true,
+          "source": "code-host",
+          "tags": [
+            "leaderboard",
+            "customer-impact"
+          ],
+          "visualization": {
+            "type": "leaderboard",
+            "rankingLabel": "Customer impact",
+            "methodology": "Ranked by the customer-facing leverage of work shipped today. PR volume and lines changed are supporting context, not the ranking formula.",
+            "periodLabel": "Shipped today",
+            "scoreLabel": "Impact score",
+            "display": {
+              "layout": "podium_and_list",
+              "density": "comfortable",
+              "showRank": true,
+              "showAvatars": true,
+              "showScores": true,
+              "showMovement": true,
+              "maxVisible": 5,
+              "celebration": "subtle"
+            },
+            "entries": [
+              {
+                "id": "person-one",
+                "rank": 1,
+                "name": "Person One",
+                "displayName": "Person One",
+                "personId": "person-one",
+                "avatarUrl": "https://ui-avatars.com/api/?name=Person+One&background=0f766e&color=ffffff&size=256",
+                "emoji": "🥇",
+                "headline": "Unblocked a long-standing access gap",
+                "detail": "Combined two fixes so automated agents can reach previously blocked destinations.",
+                "score": 9.8,
+                "scoreDisplay": "9.8",
+                "movement": "up",
+                "movementDelta": 2,
+                "badge": {
+                  "label": "Customer unlock",
+                  "icon": "key-round",
+                  "color": "teal"
+                },
+                "accent": "teal",
+                "highlights": [
+                  "Solved the automated access challenge",
+                  "Repaired the gated entry flow"
+                ],
+                "stats": [
+                  {
+                    "label": "Big wins",
+                    "value": 2
+                  },
+                  {
+                    "label": "Release",
+                    "value": "v0.324"
+                  }
+                ],
+                "url": "https://code.example.com/example/app/releases/v0.324.0"
+              },
+              {
+                "id": "person-two",
+                "rank": 2,
+                "name": "Person Two",
+                "displayName": "Person Two",
+                "personId": "person-two",
+                "avatarUrl": "https://ui-avatars.com/api/?name=Person+Two&background=1d4ed8&color=ffffff&size=256",
+                "emoji": "🥈",
+                "headline": "Kept long-running jobs alive",
+                "detail": "Recoverable failures and noisy inputs no longer terminate customer jobs.",
+                "score": 9.2,
+                "scoreDisplay": "9.2",
+                "movement": "new",
+                "badge": {
+                  "label": "Reliability win",
+                  "icon": "shield-check",
+                  "color": "blue"
+                },
+                "accent": "blue",
+                "highlights": [
+                  "Recovered flaky runtime conditions",
+                  "Made a common failure non-fatal"
+                ],
+                "stats": [
+                  {
+                    "label": "Failure modes fixed",
+                    "value": 2
+                  },
+                  {
+                    "label": "Release",
+                    "value": "v0.323"
+                  }
+                ],
+                "url": "https://code.example.com/example/app/releases/v0.323.0"
+              },
+              {
+                "id": "person-three",
+                "rank": 3,
+                "name": "Person Three",
+                "displayName": "Person Three",
+                "personId": "person-three",
+                "avatarUrl": "https://ui-avatars.com/api/?name=Person+Three&background=b45309&color=ffffff&size=256",
+                "emoji": "🥉",
+                "headline": "Exposed every skipped batch item",
+                "detail": "Operators now receive a report identifying items that never completed, making remediation immediate.",
+                "score": 8.7,
+                "scoreDisplay": "8.7",
+                "movement": "same",
+                "badge": {
+                  "label": "Operator clarity",
+                  "icon": "file-spreadsheet",
+                  "color": "amber"
+                },
+                "accent": "amber",
+                "highlights": [
+                  "Added a skipped-items export",
+                  "Made incomplete batches actionable"
+                ],
+                "stats": [
+                  {
+                    "label": "New artifact",
+                    "value": "Report"
+                  },
+                  {
+                    "label": "Release",
+                    "value": "v0.322"
+                  }
+                ],
+                "url": "https://code.example.com/example/app/releases/v0.322.0"
+              },
+              {
+                "id": "person-four",
+                "rank": 4,
+                "name": "Person Four",
+                "displayName": "Person Four",
+                "avatarUrl": "https://ui-avatars.com/api/?name=Person+Four&background=475569&color=ffffff&size=256",
+                "headline": "Strengthened tooling hygiene",
+                "detail": "Foundational migration work reduced maintenance friction across shared tooling.",
+                "score": 7.4,
+                "scoreDisplay": "7.4",
+                "movement": "down",
+                "movementDelta": 1,
+                "badge": {
+                  "label": "Foundation",
+                  "icon": "blocks",
+                  "color": "slate"
+                },
+                "accent": "slate",
+                "highlights": [
+                  "Migrated reusable modules",
+                  "Cleaned configuration paths"
+                ],
+                "stats": [
+                  {
+                    "label": "PRs",
+                    "value": 3
+                  }
+                ],
+                "url": "https://code.example.com/example/app"
+              },
+              {
+                "id": "person-five",
+                "rank": 5,
+                "name": "Person Five",
+                "emoji": "🦾",
+                "headline": "Deleted a legacy read path",
+                "detail": "Removed an old dependency from a core feature and simplified the long-term architecture.",
+                "score": 7.1,
+                "scoreDisplay": "7.1",
+                "movement": "new",
+                "badge": {
+                  "label": "Architecture",
+                  "icon": "network",
+                  "color": "violet"
+                },
+                "accent": "violet",
+                "highlights": [
+                  "Removed a legacy read path",
+                  "Simplified the feature architecture"
+                ],
+                "stats": [
+                  {
+                    "label": "PRs",
+                    "value": 2
+                  }
+                ],
+                "url": "https://code.example.com/example/app"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "people": [],
+  "extras": {
+    "demo": "leaderboard"
+  }
+}

@@ -1,0 +1,581 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/daily-brief/v2.json",
+  "title": "DailyBriefV2",
+  "description": "Versioned daily standup brief: insights-first cards, then per-person enriched agendas for a Jira-standup replacement walker UI.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "meta", "ritual", "scopes", "insights", "people"],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 2
+    },
+    "meta": {
+      "$ref": "#/$defs/Meta"
+    },
+    "ritual": {
+      "$ref": "#/$defs/Ritual"
+    },
+    "scopes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/Scope"
+      }
+    },
+    "insights": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/InsightSection"
+      }
+    },
+    "people": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Person"
+      }
+    },
+    "extras": {
+      "type": "object",
+      "description": "Forward-compat escape hatch for board snapshots and other non-core data.",
+      "additionalProperties": true
+    }
+  },
+  "$defs": {
+    "ColorToken": {
+      "type": "string",
+      "enum": ["teal", "red", "amber", "blue", "violet", "slate"]
+    },
+    "Priority": {
+      "type": "string",
+      "enum": ["highest", "high", "medium", "low", "lowest"]
+    },
+    "PersonStatus": {
+      "type": "string",
+      "enum": ["active", "skipped", "ooo"]
+    },
+    "Metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "value"],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    "Meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "date", "timezone", "generatedAt", "team", "sources"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Stable brief id, e.g. daily-2026-07-27"
+        },
+        "date": {
+          "type": "string",
+          "format": "date",
+          "description": "ISO date of the standup day"
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1,
+          "description": "IANA timezone, e.g. Asia/Jerusalem"
+        },
+        "generatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "team": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["key", "name"],
+          "properties": {
+            "key": {
+              "type": "string",
+              "minLength": 1
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Systems that contributed, e.g. jira, github, slack, amplitude"
+        },
+        "channel": {
+          "type": "string",
+          "description": "Optional Slack channel hint for automation"
+        }
+      }
+    },
+    "Ritual": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["flow", "insightsMode", "peopleMode", "defaultSecondsPerPerson"],
+      "properties": {
+        "flow": {
+          "type": "array",
+          "const": ["insights", "people"],
+          "description": "Fixed v1 facilitation order"
+        },
+        "insightsMode": {
+          "type": "string",
+          "const": "cards"
+        },
+        "peopleMode": {
+          "type": "string",
+          "const": "walker"
+        },
+        "defaultSecondsPerPerson": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 600
+        },
+        "openingPrompt": {
+          "type": "string"
+        },
+        "closingPrompt": {
+          "type": "string"
+        }
+      }
+    },
+    "Scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "label", "icon", "color", "sortOrder"],
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "icon": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Lucide-style icon name"
+        },
+        "color": {
+          "$ref": "#/$defs/ColorToken"
+        },
+        "description": {
+          "type": "string"
+        },
+        "sortOrder": {
+          "type": "integer"
+        }
+      }
+    },
+    "InsightSection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "cards"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "accent": {
+          "$ref": "#/$defs/ColorToken"
+        },
+        "priority": {
+          "type": "integer",
+          "description": "Lower = earlier in the insight stack"
+        },
+        "cards": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InsightCard"
+          }
+        }
+      }
+    },
+    "InsightCard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "summary"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "emoji": {
+          "type": "string"
+        },
+        "highlight": {
+          "type": "boolean"
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Metric"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "source": {
+          "type": "string",
+          "description": "Origin system, e.g. amplitude, jira, github, slack"
+        },
+        "visualization": {
+          "$ref": "#/$defs/CardVisualization",
+          "description": "Optional specialized renderer. Omit for the standard insight-card layout."
+        }
+      }
+    },
+    "CardVisualization": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/LeaderboardVisualization"
+        }
+      ]
+    },
+    "LeaderboardVisualization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "entries"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "leaderboard"
+        },
+        "rankingLabel": {
+          "type": "string",
+          "description": "Short label for what is ranked, e.g. Customer impact"
+        },
+        "methodology": {
+          "type": "string",
+          "description": "Human-readable explanation of how entries were ranked"
+        },
+        "periodLabel": {
+          "type": "string",
+          "description": "Display period, e.g. Shipped today or Since yesterday's daily"
+        },
+        "scoreLabel": {
+          "type": "string",
+          "description": "Meaning of score values when present"
+        },
+        "display": {
+          "$ref": "#/$defs/LeaderboardDisplay"
+        },
+        "entries": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/LeaderboardEntry"
+          }
+        }
+      }
+    },
+    "LeaderboardDisplay": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "layout": {
+          "type": "string",
+          "enum": ["podium", "ranked_list", "podium_and_list"],
+          "description": "Controlled responsive composition preset"
+        },
+        "density": {
+          "type": "string",
+          "enum": ["comfortable", "compact"]
+        },
+        "showRank": {
+          "type": "boolean"
+        },
+        "showAvatars": {
+          "type": "boolean"
+        },
+        "showScores": {
+          "type": "boolean"
+        },
+        "showMovement": {
+          "type": "boolean"
+        },
+        "maxVisible": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 25
+        },
+        "celebration": {
+          "type": "string",
+          "enum": ["none", "subtle", "confetti"],
+          "description": "One-shot entrance treatment; must respect reduced motion"
+        }
+      }
+    },
+    "LeaderboardEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "rank", "name", "headline"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rank": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Equal ranks are allowed for ties"
+        },
+        "rankLabel": {
+          "type": "string",
+          "description": "Optional rank override such as Joint 2nd"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "personId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional cross-link to people[].id for jump-to-person later"
+        },
+        "avatarUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "emoji": {
+          "type": "string"
+        },
+        "headline": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Concise impact statement, ideally 5–8 words"
+        },
+        "detail": {
+          "type": "string",
+          "description": "Optional supporting explanation"
+        },
+        "score": {
+          "type": "number"
+        },
+        "scoreDisplay": {
+          "type": "string",
+          "description": "Formatted score such as 9.4 or 3 big wins"
+        },
+        "movement": {
+          "type": "string",
+          "enum": ["up", "down", "same", "new"]
+        },
+        "movementDelta": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Number of positions moved; omit for same/new"
+        },
+        "badge": {
+          "$ref": "#/$defs/LeaderboardBadge"
+        },
+        "accent": {
+          "$ref": "#/$defs/ColorToken"
+        },
+        "highlights": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Short evidence bullets supporting the rank"
+        },
+        "stats": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/Metric"
+          }
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "LeaderboardBadge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label"],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "icon": {
+          "type": "string",
+          "description": "Lucide-style icon name"
+        },
+        "color": {
+          "$ref": "#/$defs/ColorToken"
+        }
+      }
+    },
+    "Person": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "status", "sortOrder", "agenda"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Stable id (email, slack, or jira account id)"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "avatarUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "role": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/PersonStatus"
+        },
+        "skipReason": {
+          "type": "string"
+        },
+        "sortOrder": {
+          "type": "integer"
+        },
+        "opener": {
+          "type": "string",
+          "description": "One-line focus for the day"
+        },
+        "agenda": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AgendaItem"
+          }
+        }
+      }
+    },
+    "AgendaItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "scope", "title", "summary"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Must match a scopes[].key in the same brief"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "jiraKey": {
+          "type": "string"
+        },
+        "prUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "status": {
+          "type": "string"
+        },
+        "daysInStatus": {
+          "type": "number",
+          "minimum": 0
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "priority": {
+          "$ref": "#/$defs/Priority"
+        },
+        "emoji": {
+          "type": "string"
+        },
+        "highlight": {
+          "type": "boolean"
+        },
+        "talkTrack": {
+          "type": "string",
+          "description": "Speaker tip; not the primary card copy"
+        },
+        "sortOrder": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

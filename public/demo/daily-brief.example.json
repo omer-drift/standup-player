@@ -1,0 +1,302 @@
+{
+  "schemaVersion": 2,
+  "meta": {
+    "id": "daily-2026-07-27",
+    "date": "2026-07-27",
+    "timezone": "UTC",
+    "generatedAt": "2026-07-27T08:45:00Z",
+    "title": "Monday Team Daily",
+    "subtitle": "Release focus · onboarding improvements · keep reviews moving",
+    "team": { "key": "example_team", "name": "Example Product Team" },
+    "sources": ["issues", "code-host", "chat", "analytics"],
+    "channel": "#example-daily"
+  },
+  "ritual": {
+    "flow": ["insights", "people"],
+    "insightsMode": "cards",
+    "peopleMode": "walker",
+    "defaultSecondsPerPerson": 120,
+    "openingPrompt": "Two minutes on the board pulse — then we walk the room.",
+    "closingPrompt": "Any silent blockers we didn’t hit? Drop them in the channel."
+  },
+  "scopes": [
+    {
+      "key": "shipped",
+      "label": "Shipped yesterday",
+      "icon": "package",
+      "color": "teal",
+      "description": "Merged / deployed / customer-visible since last daily",
+      "sortOrder": 1
+    },
+    {
+      "key": "in_progress",
+      "label": "In progress",
+      "icon": "loader",
+      "color": "blue",
+      "sortOrder": 2
+    },
+    {
+      "key": "in_review",
+      "label": "In review",
+      "icon": "eye",
+      "color": "violet",
+      "sortOrder": 3
+    },
+    {
+      "key": "blocker",
+      "label": "Blocker",
+      "icon": "construction",
+      "color": "red",
+      "description": "Needs help or a decision today",
+      "sortOrder": 0
+    },
+    {
+      "key": "ask",
+      "label": "Needs input",
+      "icon": "message-circle",
+      "color": "amber",
+      "sortOrder": 4
+    },
+    {
+      "key": "fyi",
+      "label": "FYI",
+      "icon": "info",
+      "color": "slate",
+      "sortOrder": 5
+    }
+  ],
+  "insights": [
+    {
+      "id": "ins-activity",
+      "title": "User Activity",
+      "subtitle": "Yesterday · Analytics",
+      "icon": "activity",
+      "accent": "teal",
+      "priority": 1,
+      "cards": [
+        {
+          "id": "card-wau",
+          "title": "12 users were active yesterday",
+          "summary": "Activity was distributed across four synthetic example accounts",
+          "emoji": "📈",
+          "highlight": true,
+          "source": "analytics",
+          "metrics": [
+            { "label": "Active users", "value": 12 },
+            { "label": "Tenants", "value": 4 }
+          ],
+          "tags": ["product-pulse"]
+        },
+        {
+          "id": "card-companion",
+          "title": "Assistant feature: 38 sessions",
+          "summary": "Median session 4m · 2 users tried the new message delivery path",
+          "url": "https://analytics.example.com/charts/session-summary",
+          "source": "analytics",
+          "metrics": [
+            { "label": "Sessions", "value": 38 },
+            { "label": "Median min", "value": 4 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ins-shipped",
+      "title": "Shipped yesterday",
+      "subtitle": "Worth celebrating out loud",
+      "icon": "rocket",
+      "accent": "violet",
+      "priority": 2,
+      "cards": [
+        {
+          "id": "card-ship-messaging",
+          "title": "Realtime notification delivery",
+          "summary": "The internal console can now send notifications in realtime",
+          "url": "https://issues.example.com/browse/TASK-1001",
+          "emoji": "✨",
+          "highlight": true,
+          "tags": ["Project Alpha"],
+          "source": "issues"
+        },
+        {
+          "id": "card-ship-onboarding",
+          "title": "Example onboarding portal — change merged",
+          "summary": "The portal shell landed; configuration hardening remains open",
+          "url": "https://code.example.com/example/app/pulls/101",
+          "source": "code-host",
+          "tags": ["Project Beta"]
+        }
+      ]
+    },
+    {
+      "id": "ins-risk",
+      "title": "Watchouts",
+      "icon": "alert-triangle",
+      "accent": "red",
+      "priority": 0,
+      "cards": [
+        {
+          "id": "card-prod-build",
+          "title": "Prod deploy build jobs failing",
+          "summary": "Blocking releases until the pipeline is green — own it in the walker",
+          "url": "https://issues.example.com/browse/TASK-1002",
+          "emoji": "🚨",
+          "highlight": true,
+          "source": "issues",
+          "tags": ["BLOCKING PROD"]
+        }
+      ]
+    }
+  ],
+  "people": [
+    {
+      "id": "person-one",
+      "name": "Person One",
+      "displayName": "Person One",
+      "avatarUrl": "https://example.com/avatars/person-one.png",
+      "role": "Engineer",
+      "status": "active",
+      "sortOrder": 1,
+      "opener": "Unblocking the release pipeline, then configuration hardening.",
+      "agenda": [
+        {
+          "id": "person-one-1",
+          "scope": "blocker",
+          "title": "Prod deploy build jobs fail",
+          "summary": "Investigating failing build jobs that block prod deploys",
+          "url": "https://issues.example.com/browse/TASK-1002",
+          "jiraKey": "TASK-1002",
+          "status": "In Progress",
+          "daysInStatus": 1,
+          "priority": "highest",
+          "labels": ["infra"],
+          "emoji": "🔥",
+          "highlight": true,
+          "talkTrack": "Ask if anyone else hit this overnight; pair if stuck >30m.",
+          "sortOrder": 1
+        },
+        {
+          "id": "person-one-2",
+          "scope": "in_progress",
+          "title": "Configuration defaults hardening",
+          "summary": "Tighten safe defaults for new example environments",
+          "url": "https://issues.example.com/browse/TASK-1003",
+          "jiraKey": "TASK-1003",
+          "status": "To Do",
+          "labels": ["PROJECT BETA"],
+          "priority": "high",
+          "sortOrder": 2
+        }
+      ]
+    },
+    {
+      "id": "person-two",
+      "name": "Person Two",
+      "displayName": "Person Two",
+      "status": "active",
+      "sortOrder": 2,
+      "opener": "Review queue + onboarding portal follow-through.",
+      "agenda": [
+        {
+          "id": "person-two-1",
+          "scope": "shipped",
+          "title": "Realtime notifications",
+          "summary": "Send notifications from the internal console in realtime",
+          "url": "https://issues.example.com/browse/TASK-1001",
+          "jiraKey": "TASK-1001",
+          "emoji": "📦",
+          "highlight": true,
+          "talkTrack": "One sentence on what PMs can do now that they couldn't Friday.",
+          "sortOrder": 1
+        },
+        {
+          "id": "person-two-2",
+          "scope": "in_review",
+          "title": "Add example onboarding portal",
+          "summary": "The generic portal shell is awaiting final review",
+          "url": "https://issues.example.com/browse/TASK-1004",
+          "jiraKey": "TASK-1004",
+          "prUrl": "https://code.example.com/example/app/pulls/101",
+          "status": "In Review",
+          "daysInStatus": 2,
+          "labels": ["PROJECT BETA"],
+          "priority": "high",
+          "talkTrack": "Call out who you need for review.",
+          "sortOrder": 2
+        },
+        {
+          "id": "person-two-3",
+          "scope": "ask",
+          "title": "Choose the example validation strategy",
+          "summary": "Need a product decision on whether validation remains shared",
+          "url": "https://issues.example.com/browse/TASK-1005",
+          "jiraKey": "TASK-1005",
+          "emoji": "❓",
+          "highlight": true,
+          "talkTrack": "Decision needed today — don't leave as FYI.",
+          "sortOrder": 3
+        }
+      ]
+    },
+    {
+      "id": "person-three",
+      "name": "Person Three",
+      "displayName": "Person Three",
+      "status": "active",
+      "sortOrder": 3,
+      "opener": "Platform foundations and deployment configuration cleanup.",
+      "agenda": [
+        {
+          "id": "person-three-1",
+          "scope": "in_progress",
+          "title": "Migrate deployment manifests",
+          "summary": "Moving example provisioning manifests to the new layout",
+          "url": "https://issues.example.com/browse/TASK-1006",
+          "jiraKey": "TASK-1006",
+          "status": "In Progress",
+          "daysInStatus": 3,
+          "labels": ["PROJECT GAMMA"],
+          "priority": "medium",
+          "sortOrder": 1
+        },
+        {
+          "id": "person-three-2",
+          "scope": "fyi",
+          "title": "Environment-keyed database configuration",
+          "summary": "A generic design note was posted — no action needed for most teammates",
+          "url": "https://issues.example.com/browse/TASK-1007",
+          "jiraKey": "TASK-1007",
+          "emoji": "📝",
+          "sortOrder": 2
+        }
+      ]
+    },
+    {
+      "id": "person-four",
+      "name": "Person Four",
+      "displayName": "Person Four",
+      "status": "skipped",
+      "skipReason": "OOO",
+      "sortOrder": 99,
+      "agenda": []
+    },
+    {
+      "id": "person-five",
+      "name": "Person Five",
+      "displayName": "Person Five",
+      "status": "ooo",
+      "skipReason": "PTO",
+      "sortOrder": 100,
+      "agenda": []
+    }
+  ],
+  "extras": {
+    "boardSnapshot": {
+      "todo": 8,
+      "inProgress": 1,
+      "inReview": 15,
+      "blockingProd": 1,
+      "closedYesterday": 19
+    }
+  }
+}
