@@ -1,3 +1,4 @@
+import type { ActionItem } from "./actionItems";
 import type { DailyBrief, Person } from "../types";
 
 // Accumulates wall-clock time per key. Call mark(key) whenever the active key
@@ -58,6 +59,7 @@ export interface StandupMetadata {
   timerPresetSeconds: number;
   sections: NamedMetric[];
   people: PersonMetric[];
+  actionItems: ActionItem[];
 }
 
 const toSeconds = (ms: number): number => Math.max(0, Math.round(ms / 1000));
@@ -81,6 +83,7 @@ export interface BuildMetadataInput {
   doneIds: Set<string>;
   skippedIds: Set<string>;
   timerPresetSeconds: number;
+  actionItems?: ActionItem[];
 }
 
 export function buildMetadata({
@@ -92,6 +95,7 @@ export function buildMetadata({
   doneIds,
   skippedIds,
   timerPresetSeconds,
+  actionItems = [],
 }: BuildMetadataInput): StandupMetadata {
   const insightsSeconds = toSeconds(phaseMs.insights ?? 0);
   const peopleSeconds = toSeconds(phaseMs.people ?? 0);
@@ -128,6 +132,7 @@ export function buildMetadata({
       outcome: outcomeOf(person),
       seconds: toSeconds(personMs[person.id] ?? 0),
     })),
+    actionItems: actionItems.map((item) => ({ ...item })),
   };
 }
 
@@ -155,6 +160,13 @@ export function metadataToMarkdown(meta: StandupMetadata): string {
     for (const person of meta.people) {
       const suffix = person.outcome === "covered" ? "" : ` (${person.outcome})`;
       lines.push(`- ${person.name} — ${formatDuration(person.seconds)}${suffix}`);
+    }
+  }
+
+  if (meta.actionItems.length > 0) {
+    lines.push("", "## Action items");
+    for (const item of meta.actionItems) {
+      lines.push(`- @${item.ownerName}: ${item.message}`);
     }
   }
 

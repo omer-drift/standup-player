@@ -8,6 +8,7 @@ const INSIGHTS_KEYS: Array<[string, string]> = [
   ["→ / Space", "Next"],
   ["←", "Previous"],
   ["Enter", "Start walker"],
+  ["A", "Actions"],
   ["L", "Load"],
   ["?", "Shortcuts"],
 ];
@@ -17,10 +18,10 @@ const PEOPLE_KEYS: Array<[string, string]> = [
   ["← / P", "Previous"],
   ["S", "Remove"],
   ["T", "Timer"],
+  ["A", "Actions"],
   ["I", "Insights"],
   ["?", "Shortcuts"],
 ];
-
 export function Footer({ phase }: Props) {
   const keys = phase === "insights" ? INSIGHTS_KEYS : PEOPLE_KEYS;
   return (

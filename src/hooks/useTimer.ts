@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { unlockTimerAudio } from "../lib/timerSounds";
 
 export interface TimerState {
   duration: number;
@@ -28,6 +29,8 @@ export function useTimer(initialSeconds: number): TimerState {
   const [running, setRunning] = useState(false);
   const [started, setStarted] = useState(false);
   const intervalRef = useRef<number | null>(null);
+  const runningRef = useRef(false);
+  runningRef.current = running;
 
   const clear = useCallback(() => {
     if (intervalRef.current !== null) {
@@ -47,6 +50,7 @@ export function useTimer(initialSeconds: number): TimerState {
   }, [running, clear]);
 
   const start = useCallback(() => {
+    void unlockTimerAudio();
     setStarted(true);
     setRunning(true);
   }, []);
@@ -54,6 +58,7 @@ export function useTimer(initialSeconds: number): TimerState {
   const pause = useCallback(() => setRunning(false), []);
 
   const toggle = useCallback(() => {
+    if (!runningRef.current) void unlockTimerAudio();
     setRunning((r) => {
       if (!r) setStarted(true);
       return !r;

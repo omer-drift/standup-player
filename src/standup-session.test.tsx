@@ -32,7 +32,12 @@ function installStorage() {
   Object.defineProperty(window, "localStorage", { value: storage, configurable: true });
 }
 
-function seedSession(done: string[], currentId = "one", skipped: string[] = []) {
+function seedSession(
+  done: string[],
+  currentId = "one",
+  skipped: string[] = [],
+  overtimeShame: string[] = [],
+) {
   localStorage.setItem(
     SESSION_KEY,
     JSON.stringify({
@@ -41,6 +46,7 @@ function seedSession(done: string[], currentId = "one", skipped: string[] = []) 
       skipped,
       done,
       currentId,
+      overtimeShame,
     }),
   );
 }
@@ -57,6 +63,7 @@ function StandupHarness({ onFinish = () => undefined }: { onFinish?: () => void 
       />
       <output data-testid="current">{session.current?.id}</output>
       <output data-testid="done">{[...session.doneIds].sort().join(",")}</output>
+      <output data-testid="shame">{[...session.overtimeShameIds].sort().join(",")}</output>
       <output data-testid="timer">
         {session.timer.remaining}:{String(session.timer.running)}
       </output>
@@ -118,6 +125,27 @@ describe("standup session", () => {
     const restored = renderHook(() => useStandupSession(people, "brief-1", true));
     expect(restored.result.current.active.map((person) => person.id)).toEqual(["three", "one"]);
     expect(restored.result.current.skippedIds.has("two")).toBe(true);
+  });
+
+  it("persists action items for the brief session", () => {
+    const first = renderHook(() => useStandupSession(people, "brief-1", true));
+    act(() => {
+      first.result.current.addActionItem("two", "Follow up with @Person One");
+    });
+    expect(first.result.current.actionItems).toHaveLength(1);
+    first.unmount();
+
+    const restored = renderHook(() => useStandupSession(people, "brief-1", true));
+    expect(restored.result.current.actionItems).toEqual([
+      expect.objectContaining({
+        ownerId: "two",
+        ownerName: "Person Two",
+        message: "Follow up with @Person One",
+      }),
+    ]);
+
+    act(() => restored.result.current.removeActionItem(restored.result.current.actionItems[0]!.id));
+    expect(restored.result.current.actionItems).toHaveLength(0);
   });
 
   it("clears done status when a person is skipped", () => {
@@ -251,5 +279,81 @@ describe("editable timer text", () => {
     expect(parseClock("1:99")).toBeNull();
     expect(formatClock(60)).toBe("01:00");
     expect(formatClock(-4)).toBe("+00:04");
+  });
+});
+
+describe("overtime shame badge", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("marks shame once remaining hits −60s during a turn", () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useStandupSession(people, "brief-1", true));
+
+    act(() => result.current.setTimerSeconds(5));
+    act(() => result.current.timer.start());
+    act(() => vi.advanceTimersByTime(64_000));
+    expect(result.current.timer.remaining).toBe(-59);
+    expect(result.current.overtimeShameIds.has("one")).toBe(false);
+
+    act(() => vi.advanceTimersByTime(1000));
+    expect(result.current.timer.remaining).toBe(-60);
+    expect(result.current.overtimeShameIds.has("one")).toBe(true);
+  });
+
+  it("does not mark brief overtime under the 60s threshold", () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useStandupSession(people, "brief-1", true));
+
+    act(() => result.current.setTimerSeconds(5));
+    act(() => result.current.timer.start());
+    act(() => vi.advanceTimersByTime(35_000));
+    expect(result.current.timer.remaining).toBe(-30);
+
+    act(() => result.current.next());
+
+    expect(result.current.current?.id).toBe("two");
+    expect(result.current.doneIds.has("one")).toBe(true);
+    expect(result.current.overtimeShameIds.has("one")).toBe(false);
+  });
+
+  it("keeps shame after moving on and persists for the session", () => {
+    vi.useFakeTimers();
+    const first = renderHook(() => useStandupSession(people, "brief-1", true));
+
+    act(() => first.result.current.setTimerSeconds(5));
+    act(() => first.result.current.timer.start());
+    act(() => vi.advanceTimersByTime(65_000));
+    act(() => first.result.current.next());
+
+    expect(first.result.current.current?.id).toBe("two");
+    expect(first.result.current.overtimeShameIds.has("one")).toBe(true);
+    expect(first.result.current.overtimeShameIds.has("two")).toBe(false);
+    first.unmount();
+
+    const restored = renderHook(() => useStandupSession(people, "brief-1", true));
+    expect(restored.result.current.overtimeShameIds.has("one")).toBe(true);
+    expect(restored.result.current.doneIds.has("one")).toBe(true);
+  });
+
+  it("shows the shame badge next to a done person who earned it", () => {
+    seedSession(["one"], "two", [], ["one"]);
+    render(<StandupHarness />);
+
+    expect(screen.getByTestId("shame")).toHaveTextContent(/^one$/);
+    expect(screen.getByRole("img", { name: "Went over by more than a minute" })).toHaveTextContent(
+      "💩",
+    );
+  });
+
+  it("hides the badge until the person is marked done", () => {
+    seedSession([], "one", [], ["one"]);
+    render(<StandupHarness />);
+
+    expect(screen.getByTestId("shame")).toHaveTextContent(/^one$/);
+    expect(
+      screen.queryByRole("img", { name: "Went over by more than a minute" }),
+    ).not.toBeInTheDocument();
   });
 });

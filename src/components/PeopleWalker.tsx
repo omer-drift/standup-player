@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import type { Scope } from "../types";
 import { sortAgenda } from "../lib/sort";
+import { overtimeAlarmActive, overtimeShakeActive } from "../lib/timerUrgency";
 import { useKeyboard } from "../hooks/useKeyboard";
 import type { StandupSession } from "../hooks/useStandupSession";
 import { StandupPanel } from "./StandupPanel";
@@ -82,7 +83,16 @@ export function PeopleWalker({
 
       <div className="walker__main">
         {current && (
-          <div className="walker__center" key={current.id}>
+          <div
+            className={[
+              "walker__center",
+              overtimeAlarmActive(timer.remaining) ? "is-overtime-alarm" : "",
+              overtimeShakeActive(timer.remaining) ? "is-overtime-shake" : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            key={current.id}
+          >
             <header className="speaker">
               <div className="speaker__idline">
                 <span className="speaker__index">

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play, RotateCcw, Square } from "lucide-react";
 import type { TimerState } from "../hooks/useTimer";
+import { useTimerUrgency } from "../hooks/useTimerUrgency";
 import { DEFAULT_TIMER_SECONDS } from "../lib/storage";
 
 interface Props {
@@ -28,6 +29,7 @@ export function parseClock(input: string): number | null {
 
 export function PanelTimer({ timer, onChangeSeconds }: Props) {
   const { remaining, running, overtime, idle, duration } = timer;
+  const urgency = useTimerUrgency(remaining, running);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -48,10 +50,12 @@ export function PanelTimer({ timer, onChangeSeconds }: Props) {
   };
 
   const pct = Math.max(0, Math.min(1, remaining / Math.max(1, duration)));
+  const urgencyClass =
+    urgency === "warn" ? " is-warn" : urgency === "critical" ? " is-critical" : "";
 
   return (
     <div
-      className={`panel-timer${overtime ? " is-over" : ""}${running ? " is-running" : ""}${idle ? " is-idle" : ""}`}
+      className={`panel-timer${overtime ? " is-over" : ""}${running ? " is-running" : ""}${idle ? " is-idle" : ""}${urgencyClass}`}
     >
       <div className="panel-timer__row">
         {editing ? (

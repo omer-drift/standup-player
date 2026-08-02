@@ -1,3 +1,4 @@
+import type { ActionItem } from "./actionItems";
 import type { DailyBrief } from "../types";
 
 const KEY = "daily-brief:last";
@@ -67,10 +68,30 @@ export interface StoredSession {
   skipped: string[];
   done: string[];
   currentId: string | null;
+  actionItems: ActionItem[];
+  /** People who hit the +60s overtime shame threshold this session. */
+  overtimeShame: string[];
 }
 
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((v) => typeof v === "string");
+}
+
+function isActionItem(value: unknown): value is ActionItem {
+  if (typeof value !== "object" || value === null) return false;
+  const item = value as Record<string, unknown>;
+  return (
+    typeof item.id === "string" &&
+    typeof item.message === "string" &&
+    typeof item.ownerId === "string" &&
+    typeof item.ownerName === "string" &&
+    typeof item.createdAt === "string"
+  );
+}
+
+function parseActionItems(value: unknown): ActionItem[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isActionItem);
 }
 
 export function loadSession(briefId: string): StoredSession | null {
@@ -90,6 +111,8 @@ export function loadSession(briefId: string): StoredSession | null {
       skipped: s.skipped,
       done: s.done,
       currentId: typeof s.currentId === "string" ? s.currentId : null,
+      actionItems: parseActionItems(s.actionItems),
+      overtimeShame: isStringArray(s.overtimeShame) ? s.overtimeShame : [],
     };
   } catch {
     return null;

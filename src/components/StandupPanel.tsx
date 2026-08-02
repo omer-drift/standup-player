@@ -35,7 +35,7 @@ interface DoneMenu {
 }
 
 export function StandupPanel({ session, collapsed, onToggleCollapsed, onFinish }: Props) {
-  const { active, skipped, current, doneIds, atLastPerson, timer } = session;
+  const { active, skipped, current, doneIds, overtimeShameIds, atLastPerson, timer } = session;
   const [dragId, setDragId] = useState<string | null>(null);
   const [insertAt, setInsertAt] = useState<number | null>(null);
   const [doneMenu, setDoneMenu] = useState<DoneMenu | null>(null);
@@ -108,6 +108,7 @@ export function StandupPanel({ session, collapsed, onToggleCollapsed, onFinish }
   const renderActive = (person: Person, index: number) => {
     const isCurrent = current?.id === person.id;
     const isDone = doneIds.has(person.id);
+    const showShame = isDone && overtimeShameIds.has(person.id);
     const name = person.displayName || person.name;
     return (
       <li
@@ -137,6 +138,15 @@ export function StandupPanel({ session, collapsed, onToggleCollapsed, onFinish }
         >
           <Avatar className="sp-person__avatar" name={name} url={person.avatarUrl} />
           <span className="sp-person__name">{name}</span>
+          {showShame && (
+            <span
+              className="sp-person__shame"
+              role="img"
+              aria-label="Went over by more than a minute"
+            >
+              💩
+            </span>
+          )}
           {isDone && (
             <span className="sp-person__check" aria-hidden>
               <Check size={13} aria-hidden />

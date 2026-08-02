@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
-import { Check, Copy, Download, Flag, Undo2 } from "lucide-react";
+import { Check, Copy, Download, Flag, ListChecks, Undo2 } from "lucide-react";
+import {
+  formatActionItemsForSlack,
+  groupActionItemsByOwner,
+} from "../lib/actionItems";
 import {
   formatDuration,
   metadataFilename,
@@ -15,7 +19,7 @@ interface Props {
 }
 
 export function EndStandupDialog({ metadata, onResume, onEnd }: Props) {
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"summary" | "actions" | null>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -33,11 +37,21 @@ export function EndStandupDialog({ metadata, onResume, onEnd }: Props) {
     (p) => p.outcome === "skipped" || p.outcome === "ooo",
   ).length;
   const notReached = metadata.people.filter((p) => p.outcome === "not reached").length;
+  const actionGroups = groupActionItemsByOwner(metadata.actionItems);
+
+  const flashCopied = (kind: "summary" | "actions") => {
+    setCopied(kind);
+    window.setTimeout(() => setCopied(null), 1600);
+  };
 
   const copySummary = async () => {
     await copyText(metadataToMarkdown(metadata));
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
+    flashCopied("summary");
+  };
+
+  const copyActionItems = async () => {
+    await copyText(formatActionItemsForSlack(metadata.actionItems));
+    flashCopied("actions");
   };
 
   return (
@@ -83,6 +97,38 @@ export function EndStandupDialog({ metadata, onResume, onEnd }: Props) {
             </div>
           </div>
 
+          <section className="recap-actions" aria-label="Action items">
+            <div className="recap-actions__head">
+              <h3>Action items</h3>
+              {metadata.actionItems.length > 0 && (
+                <button className="btn btn--ghost btn--compact" onClick={() => void copyActionItems()}>
+                  {copied === "actions" ? (
+                    <Check size={16} aria-hidden />
+                  ) : (
+                    <ListChecks size={16} aria-hidden />
+                  )}
+                  {copied === "actions" ? "Copied" : "Copy for Slack"}
+                </button>
+              )}
+            </div>
+            {actionGroups.length === 0 ? (
+              <p className="recap-actions__empty">No action items captured this daily.</p>
+            ) : (
+              <div className="recap-actions__groups">
+                {actionGroups.map((group) => (
+                  <div key={group.ownerId} className="recap-actions__group">
+                    <div className="recap-actions__owner">@{group.ownerName}</div>
+                    <ul>
+                      {group.items.map((item) => (
+                        <li key={item.id}>{item.message}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
           <div className="modal__row">
             <button
               className="btn"
@@ -94,8 +140,8 @@ export function EndStandupDialog({ metadata, onResume, onEnd }: Props) {
               Export metadata (.json)
             </button>
             <button className="btn btn--ghost" onClick={() => void copySummary()}>
-              {copied ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}
-              {copied ? "Copied" : "Copy summary"}
+              {copied === "summary" ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}
+              {copied === "summary" ? "Copied" : "Copy summary"}
             </button>
           </div>
         </div>

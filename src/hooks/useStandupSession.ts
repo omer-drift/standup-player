@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Person } from "../types";
+import {
+  createActionItemId,
+  normalizeActionItemMessage,
+  personDisplayName,
+  type ActionItem,
+} from "../lib/actionItems";
 import { SegmentTimer } from "../lib/metrics";
 import {
   clampTimerSeconds,
@@ -8,6 +14,7 @@ import {
   saveSession,
   saveTimerPreset,
 } from "../lib/storage";
+import { overtimeShameActive } from "../lib/timerUrgency";
 import { useTimer, type TimerState } from "./useTimer";
 
 export interface StandupSession {
@@ -21,6 +28,9 @@ export interface StandupSession {
   atLastPerson: boolean;
   doneIds: Set<string>;
   skippedIds: Set<string>;
+  /** Speakers who crossed +60s overtime this session (shame badge). */
+  overtimeShameIds: Set<string>;
+  actionItems: ActionItem[];
   timer: TimerState;
   presetSeconds: number;
   next: () => void;
@@ -35,6 +45,12 @@ export interface StandupSession {
   shuffle: () => void;
   moveTo: (id: string, targetIndex: number) => void;
   setTimerSeconds: (seconds: number) => void;
+  addActionItem: (ownerId: string, message: string) => ActionItem | null;
+  updateActionItem: (
+    id: string,
+    patch: { ownerId?: string; message?: string },
+  ) => ActionItem | null;
+  removeActionItem: (id: string) => void;
   personMs: () => Record<string, number>;
 }
 
@@ -77,11 +93,32 @@ export function useStandupSession(
     const stored = loadSession(briefId);
     return stored?.currentId ?? null;
   });
+  const [actionItems, setActionItems] = useState<ActionItem[]>(() => {
+    const stored = loadSession(briefId);
+    return stored?.actionItems ?? [];
+  });
+  const [overtimeShameIds, setOvertimeShameIds] = useState<Set<string>>(() => {
+    const stored = loadSession(briefId);
+    if (stored) {
+      return new Set(stored.overtimeShame.filter((id) => people.some((p) => p.id === id)));
+    }
+    return new Set<string>();
+  });
 
   const [presetSeconds, setPresetSeconds] = useState<number>(() => loadTimerPreset());
   const timer = useTimer(presetSeconds);
   const timerRef = useRef(timer);
   timerRef.current = timer;
+
+  const markOvertimeShame = useCallback((id: string) => {
+    if (!id) return;
+    setOvertimeShameIds((prev) => {
+      if (prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+  }, []);
 
   const ordered = useMemo(
     () => orderIds.map((id) => byId.get(id)).filter((p): p is Person => Boolean(p)),
@@ -105,6 +142,14 @@ export function useStandupSession(
     personTimer.current.mark(trackingActive ? resolvedCurrentId : null);
   }, [resolvedCurrentId, trackingActive]);
 
+  // Latch shame once the active speaker crosses +60s overtime.
+  useEffect(() => {
+    if (!resolvedCurrentId) return;
+    if (overtimeShameActive(timer.remaining)) {
+      markOvertimeShame(resolvedCurrentId);
+    }
+  }, [resolvedCurrentId, timer.remaining, markOvertimeShame]);
+
   useEffect(() => {
     saveSession({
       briefId,
@@ -112,12 +157,25 @@ export function useStandupSession(
       skipped: [...skippedIds],
       done: [...doneIds],
       currentId: resolvedCurrentId,
+      actionItems,
+      overtimeShame: [...overtimeShameIds],
     });
-  }, [briefId, orderIds, skippedIds, doneIds, resolvedCurrentId]);
+  }, [
+    briefId,
+    orderIds,
+    skippedIds,
+    doneIds,
+    resolvedCurrentId,
+    actionItems,
+    overtimeShameIds,
+  ]);
 
   const markDone = useCallback(
     (id: string) => {
       if (!byId.has(id) || skippedIds.has(id)) return;
+      if (id === resolvedCurrentId && overtimeShameActive(timerRef.current.remaining)) {
+        markOvertimeShame(id);
+      }
       setDoneIds((prev) => {
         if (prev.has(id)) return prev;
         const next = new Set(prev);
@@ -125,7 +183,7 @@ export function useStandupSession(
         return next;
       });
     },
-    [byId, skippedIds],
+    [byId, skippedIds, resolvedCurrentId, markOvertimeShame],
   );
 
   const clearDone = useCallback((id: string) => {
@@ -144,6 +202,9 @@ export function useStandupSession(
     (id: string | null, options?: { markLeavingDone?: boolean }) => {
       if (!id || id === resolvedCurrentId) return;
       const t = timerRef.current;
+      if (resolvedCurrentId && overtimeShameActive(t.remaining)) {
+        markOvertimeShame(resolvedCurrentId);
+      }
       if (options?.markLeavingDone && resolvedCurrentId && !t.idle) {
         markDone(resolvedCurrentId);
       }
@@ -151,7 +212,7 @@ export function useStandupSession(
       setCurrentId(id);
       t.resetFor(autoStart);
     },
-    [resolvedCurrentId, markDone],
+    [resolvedCurrentId, markDone, markOvertimeShame],
   );
 
   const next = useCallback(() => {
@@ -242,6 +303,55 @@ export function useStandupSession(
     timerRef.current.setDuration(clamped);
   }, []);
 
+  const addActionItem = useCallback(
+    (ownerId: string, message: string): ActionItem | null => {
+      const owner = byId.get(ownerId);
+      const normalized = normalizeActionItemMessage(message);
+      if (!owner || !normalized) return null;
+      const item: ActionItem = {
+        id: createActionItemId(),
+        message: normalized,
+        ownerId: owner.id,
+        ownerName: personDisplayName(owner),
+        createdAt: new Date().toISOString(),
+      };
+      setActionItems((prev) => [...prev, item]);
+      return item;
+    },
+    [byId],
+  );
+
+  const updateActionItem = useCallback(
+    (id: string, patch: { ownerId?: string; message?: string }): ActionItem | null => {
+      const current = actionItems.find((item) => item.id === id);
+      if (!current) return null;
+
+      let next = current;
+      if (patch.message !== undefined) {
+        const normalized = normalizeActionItemMessage(patch.message);
+        if (!normalized) return null;
+        next = { ...next, message: normalized };
+      }
+      if (patch.ownerId !== undefined) {
+        const owner = byId.get(patch.ownerId);
+        if (!owner) return null;
+        next = {
+          ...next,
+          ownerId: owner.id,
+          ownerName: personDisplayName(owner),
+        };
+      }
+
+      setActionItems((prev) => prev.map((item) => (item.id === id ? next : item)));
+      return next;
+    },
+    [actionItems, byId],
+  );
+
+  const removeActionItem = useCallback((id: string) => {
+    setActionItems((prev) => prev.filter((item) => item.id !== id));
+  }, []);
+
   const personMs = useCallback(() => personTimer.current.snapshot(), []);
 
   return {
@@ -252,6 +362,8 @@ export function useStandupSession(
     atLastPerson,
     doneIds,
     skippedIds,
+    overtimeShameIds,
+    actionItems,
     timer,
     presetSeconds,
     next,
@@ -264,6 +376,9 @@ export function useStandupSession(
     shuffle,
     moveTo,
     setTimerSeconds,
+    addActionItem,
+    updateActionItem,
+    removeActionItem,
     personMs,
   };
 }

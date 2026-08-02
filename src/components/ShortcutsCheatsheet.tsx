@@ -11,6 +11,7 @@ const SHORTCUTS: Array<[string, string]> = [
   ["I", "Jump back to Insights"],
   ["S", "Remove current person from the standup"],
   ["T", "Toggle the speaker timer"],
+  ["A", "Add / manage action items"],
   ["Alt + ↑ / ↓", "Reorder a focused person"],
   ["L", "Open load / paste dialog"],
   ["Enter", "Advance from last insight section into People"],

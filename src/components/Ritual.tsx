@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Flag, FolderInput, Keyboard, Sparkles, Users } from "lucide-react";
+import { Flag, FolderInput, Keyboard, ListChecks, Sparkles, Users } from "lucide-react";
 import type { DailyBrief, Phase, Scope } from "../types";
 import { sortSections, sortPeople } from "../lib/sort";
 import { SegmentTimer, buildMetadata, type StandupMetadata } from "../lib/metrics";
+import { useKeyboard } from "../hooks/useKeyboard";
 import { useStandupSession } from "../hooks/useStandupSession";
+import { ActionItemsDialog } from "./ActionItemsDialog";
 import { InsightsPhase } from "./InsightsPhase";
 import { PeopleWalker } from "./PeopleWalker";
 import { EndStandupDialog } from "./EndStandupDialog";
@@ -32,7 +34,8 @@ export function Ritual({
   const people = useMemo(() => sortPeople(brief.people), [brief.people]);
 
   const [endMeta, setEndMeta] = useState<StandupMetadata | null>(null);
-  const trackingPaused = modalOpen || endMeta !== null;
+  const [actionItemsOpen, setActionItemsOpen] = useState(false);
+  const trackingPaused = modalOpen || endMeta !== null || actionItemsOpen;
   const session = useStandupSession(
     people,
     brief.meta.id,
@@ -87,6 +90,7 @@ export function Ritual({
       const doneIds = extraDoneIds?.length
         ? new Set([...session.doneIds, ...extraDoneIds])
         : session.doneIds;
+      setActionItemsOpen(false);
       setEndMeta(
         buildMetadata({
           brief,
@@ -97,6 +101,7 @@ export function Ritual({
           doneIds,
           skippedIds: session.skippedIds,
           timerPresetSeconds: session.presetSeconds,
+          actionItems: session.actionItems,
         }),
       );
     },
@@ -112,7 +117,15 @@ export function Ritual({
     requestEnd([last.id]);
   }, [session, requestEnd]);
 
-  const anyModalOpen = modalOpen || endMeta !== null;
+  const anyModalOpen = modalOpen || endMeta !== null || actionItemsOpen;
+
+  const ritualKeys = useMemo(
+    () => ({
+      a: () => setActionItemsOpen(true),
+    }),
+    [],
+  );
+  useKeyboard(ritualKeys, !anyModalOpen);
 
   return (
     <div className="ritual">
@@ -148,6 +161,17 @@ export function Ritual({
               People
             </button>
           </div>
+          <button
+            className="icon-btn icon-btn--badge"
+            onClick={() => setActionItemsOpen(true)}
+            aria-label="Action items"
+            title="Action items (A)"
+          >
+            <ListChecks size={18} />
+            {session.actionItems.length > 0 && (
+              <span className="icon-btn__badge">{session.actionItems.length}</span>
+            )}
+          </button>
           <button className="icon-btn" onClick={onOpenShortcuts} aria-label="Keyboard shortcuts">
             <Keyboard size={18} />
           </button>
@@ -181,6 +205,18 @@ export function Ritual({
       </div>
 
       <Footer phase={phase} />
+
+      {actionItemsOpen && (
+        <ActionItemsDialog
+          people={people}
+          items={session.actionItems}
+          defaultOwnerId={session.current?.id ?? people[0]?.id ?? null}
+          onAdd={session.addActionItem}
+          onUpdate={session.updateActionItem}
+          onRemove={session.removeActionItem}
+          onClose={() => setActionItemsOpen(false)}
+        />
+      )}
 
       {endMeta && (
         <EndStandupDialog
