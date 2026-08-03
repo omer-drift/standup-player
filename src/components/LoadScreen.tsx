@@ -7,13 +7,21 @@ const SCHEMA_URL = `${import.meta.env.BASE_URL}schema/daily-brief.schema.json`;
 
 interface Props {
   onOpenLoad: () => void;
+  onOpenSlackConfig: () => void;
   onLoadDemo: () => void;
   onLoadLeaderboard: () => void;
   onPickFile: (file: File) => void;
   issues: ValidationIssue[] | null;
 }
 
-export function LoadScreen({ onOpenLoad, onLoadDemo, onLoadLeaderboard, onPickFile, issues }: Props) {
+export function LoadScreen({
+  onOpenLoad,
+  onOpenSlackConfig,
+  onLoadDemo,
+  onLoadLeaderboard,
+  onPickFile,
+  issues,
+}: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
 
   return (
@@ -44,6 +52,16 @@ export function LoadScreen({ onOpenLoad, onLoadDemo, onLoadLeaderboard, onPickFi
         <button className="btn btn--ghost" onClick={onLoadLeaderboard}>
           <Trophy size={18} aria-hidden />
           Leaderboard demo
+        </button>
+        <button className="btn btn--ghost" onClick={onOpenSlackConfig}>
+          <img
+            src={`${import.meta.env.BASE_URL}assets/slack-logo.png`}
+            alt=""
+            width={30}
+            height={30}
+            className="btn__slack-logo"
+          />
+          Configure Slack
         </button>
         <a
           className="btn btn--ghost"

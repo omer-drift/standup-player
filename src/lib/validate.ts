@@ -41,10 +41,24 @@ function formatError(err: ErrorObject): ValidationIssue {
   return { path, message };
 }
 
+/**
+ * Drop deprecated `meta.slack` (webhook/channel moved to a local player preset).
+ * Old briefs still load; the field is ignored for send UI.
+ */
+function stripDeprecatedMetaSlack(data: unknown): unknown {
+  if (typeof data !== "object" || data === null) return data;
+  const brief = data as Record<string, unknown>;
+  const meta = brief.meta;
+  if (typeof meta !== "object" || meta === null || !("slack" in meta)) return data;
+  const { slack: _ignored, ...restMeta } = meta as Record<string, unknown>;
+  return { ...brief, meta: restMeta };
+}
+
 export function validateBrief(data: unknown): ParseResult {
-  const valid = validateFn(data);
+  const normalized = stripDeprecatedMetaSlack(data);
+  const valid = validateFn(normalized);
   if (valid) {
-    return { ok: true, brief: data as unknown as DailyBrief };
+    return { ok: true, brief: normalized as unknown as DailyBrief };
   }
   const issues = (validateFn.errors ?? []).map(formatError);
   if (issues.length === 0) {

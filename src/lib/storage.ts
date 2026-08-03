@@ -1,9 +1,18 @@
 import type { ActionItem } from "./actionItems";
 import type { DailyBrief } from "../types";
+import { isSlackIncomingWebhookUrl } from "./sendSlack";
 
 const KEY = "daily-brief:last";
 const PRESET_KEY = "daily-brief:timer-preset";
 const SESSION_KEY = "daily-brief:session";
+/** Local Slack Incoming Webhook + channel label (independent of the brief). */
+const SLACK_PRESET_KEY = "daily-brief:slack-preset";
+
+/** Persisted Slack send target configured in the player UI. */
+export interface SlackPreset {
+  webhookUrl: string;
+  channelName: string;
+}
 
 /** Built-in per-person duration when the user has no saved preset. */
 export const DEFAULT_TIMER_SECONDS = 60;
@@ -133,4 +142,49 @@ export function clearSession(): void {
   } catch {
     // ignore
   }
+}
+
+export function isSlackPresetConfigured(preset: SlackPreset | null | undefined): boolean {
+  if (!preset) return false;
+  return Boolean(preset.webhookUrl.trim() && preset.channelName.trim());
+}
+
+export function loadSlackPreset(): SlackPreset | null {
+  try {
+    const raw = localStorage.getItem(SLACK_PRESET_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null) return null;
+    const obj = parsed as Record<string, unknown>;
+    const webhookUrl = typeof obj.webhookUrl === "string" ? obj.webhookUrl.trim() : "";
+    const channelName = typeof obj.channelName === "string" ? obj.channelName.trim() : "";
+    if (!webhookUrl || !channelName) return null;
+    return { webhookUrl, channelName };
+  } catch {
+    return null;
+  }
+}
+
+export function saveSlackPreset(preset: SlackPreset): void {
+  const webhookUrl = preset.webhookUrl.trim();
+  const channelName = preset.channelName.trim();
+  if (!webhookUrl || !channelName) return;
+  try {
+    localStorage.setItem(SLACK_PRESET_KEY, JSON.stringify({ webhookUrl, channelName }));
+  } catch {
+    // ignore
+  }
+}
+
+export function clearSlackPreset(): void {
+  try {
+    localStorage.removeItem(SLACK_PRESET_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+/** True when the webhook looks like a Slack Incoming Webhook URL. */
+export function isValidSlackWebhookUrl(value: string): boolean {
+  return isSlackIncomingWebhookUrl(value);
 }

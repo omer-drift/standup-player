@@ -1,12 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DailyBrief, Phase } from "./types";
 import { parseBriefText, validateBrief, type ValidationIssue } from "./lib/validate";
-import { clearSession, clearStoredBrief, loadStoredBrief, saveBrief } from "./lib/storage";
+import {
+  clearSession,
+  clearStoredBrief,
+  loadSlackPreset,
+  loadStoredBrief,
+  saveBrief,
+  type SlackPreset,
+} from "./lib/storage";
 import { useKeyboard } from "./hooks/useKeyboard";
 import { LoadScreen } from "./components/LoadScreen";
 import { LoadDialog } from "./components/LoadDialog";
 import { Ritual } from "./components/Ritual";
 import { ShortcutsCheatsheet } from "./components/ShortcutsCheatsheet";
+import { SlackConfigDialog } from "./components/SlackConfigDialog";
 
 type DemoVariant = "default" | "leaderboard";
 
@@ -25,9 +33,17 @@ export function App() {
   const [phase, setPhase] = useState<Phase>("insights");
   const [loadOpen, setLoadOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [slackConfigOpen, setSlackConfigOpen] = useState(false);
+  const [slackPreset, setSlackPreset] = useState<SlackPreset | null>(() => loadSlackPreset());
   const [loadIssues, setLoadIssues] = useState<ValidationIssue[] | null>(null);
   const [dragging, setDragging] = useState(false);
   const dragDepth = useRef(0);
+
+  const openSlackConfig = useCallback(() => {
+    setLoadOpen(false);
+    setShortcutsOpen(false);
+    setSlackConfigOpen(true);
+  }, []);
 
   const acceptBrief = useCallback((next: DailyBrief) => {
     setBrief(next);
@@ -112,7 +128,7 @@ export function App() {
     [readFile, loadOpen, loadIssues],
   );
 
-  const anyModalOpen = loadOpen || shortcutsOpen;
+  const anyModalOpen = loadOpen || shortcutsOpen || slackConfigOpen;
 
   const endStandup = useCallback(() => {
     clearStoredBrief();
@@ -122,6 +138,7 @@ export function App() {
     setLoadIssues(null);
     setLoadOpen(false);
     setShortcutsOpen(false);
+    setSlackConfigOpen(false);
 
     const url = new URL(window.location.href);
     if (url.searchParams.has("demo")) {
@@ -134,15 +151,18 @@ export function App() {
     () => ({
       l: () => {
         setShortcutsOpen(false);
+        setSlackConfigOpen(false);
         setLoadOpen(true);
       },
       "?": () => {
         setLoadOpen(false);
+        setSlackConfigOpen(false);
         setShortcutsOpen((v) => !v);
       },
       Escape: () => {
         setLoadOpen(false);
         setShortcutsOpen(false);
+        setSlackConfigOpen(false);
       },
       i: () => {
         if (brief) setPhase("insights");
@@ -180,12 +200,15 @@ export function App() {
           onPhaseChange={setPhase}
           onOpenLoad={() => setLoadOpen(true)}
           onOpenShortcuts={() => setShortcutsOpen(true)}
+          onOpenSlackConfig={openSlackConfig}
+          slackPreset={slackPreset}
           onEnd={endStandup}
           modalOpen={anyModalOpen}
         />
       ) : (
         <LoadScreen
           onOpenLoad={() => setLoadOpen(true)}
+          onOpenSlackConfig={openSlackConfig}
           onLoadDemo={() => void loadDemo("default")}
           onLoadLeaderboard={() => void loadDemo("leaderboard")}
           onPickFile={readFile}
@@ -205,6 +228,13 @@ export function App() {
       )}
 
       {shortcutsOpen && <ShortcutsCheatsheet onClose={() => setShortcutsOpen(false)} />}
+
+      {slackConfigOpen && (
+        <SlackConfigDialog
+          onClose={() => setSlackConfigOpen(false)}
+          onSaved={setSlackPreset}
+        />
+      )}
 
       {dragging && (
         <div className="drop-veil" aria-hidden="true">

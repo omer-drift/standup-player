@@ -23,6 +23,13 @@ const people: Person[] = [
   },
   {
     id: "p3",
+    name: "Ido",
+    displayName: "Ido",
+    status: "active",
+    agenda: [],
+  },
+  {
+    id: "p4",
     name: "Yam Cohen",
     displayName: "Yam",
     status: "active",
@@ -55,8 +62,27 @@ describe("PersonPicker", () => {
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("listbox", { name: "Owner" })).toBeInTheDocument();
-    expect(screen.getAllByRole("option")).toHaveLength(3);
+    expect(screen.getAllByRole("option")).toHaveLength(4);
     expect(screen.getByRole("option", { name: "Boris" })).toBeInTheDocument();
+  });
+
+  it("portals the menu to document.body with fixed positioning", () => {
+    render(
+      <div className="modal__body" style={{ overflow: "hidden", height: 40 }}>
+        <PersonPicker
+          people={people}
+          value="p1"
+          onChange={() => undefined}
+          aria-label="Owner"
+        />
+      </div>,
+    );
+
+    fireEvent.click(screen.getByRole("combobox", { name: "Owner" }));
+    const listbox = screen.getByRole("listbox", { name: "Owner" });
+    expect(listbox.classList.contains("person-picker__menu--portal")).toBe(true);
+    expect(listbox.parentElement).toBe(document.body);
+    expect(listbox).toHaveStyle({ position: "fixed" });
   });
 
   it("selects a person via click and keyboard", () => {
@@ -89,6 +115,29 @@ describe("PersonPicker", () => {
     fireEvent.keyDown(trigger, { key: "ArrowDown" });
     fireEvent.keyDown(trigger, { key: "Enter" });
     expect(onChange).toHaveBeenLastCalledWith("p3");
+  });
+
+  it("typeahead jumps to a matching person by name prefix", () => {
+    const onChange = vi.fn();
+    render(
+      <PersonPicker
+        people={people}
+        value="p1"
+        onChange={onChange}
+        aria-label="Owner"
+      />,
+    );
+
+    const trigger = screen.getByRole("combobox", { name: "Owner" });
+    fireEvent.click(trigger);
+
+    act(() => {
+      fireEvent.keyDown(window, { key: "i", bubbles: true });
+    });
+    expect(screen.getByRole("option", { name: "Ido" })).toHaveClass("is-active");
+
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    expect(onChange).toHaveBeenCalledWith("p3");
   });
 
   it("closes on Escape and outside click without using a native select", () => {

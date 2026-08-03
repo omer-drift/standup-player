@@ -3,6 +3,7 @@ import { Flag, FolderInput, Keyboard, ListChecks, Sparkles, Users } from "lucide
 import type { DailyBrief, Phase, Scope } from "../types";
 import { sortSections, sortPeople } from "../lib/sort";
 import { SegmentTimer, buildMetadata, type StandupMetadata } from "../lib/metrics";
+import type { SlackPreset } from "../lib/storage";
 import { useKeyboard } from "../hooks/useKeyboard";
 import { useStandupSession } from "../hooks/useStandupSession";
 import { ActionItemsDialog } from "./ActionItemsDialog";
@@ -17,6 +18,8 @@ interface Props {
   onPhaseChange: (phase: Phase) => void;
   onOpenLoad: () => void;
   onOpenShortcuts: () => void;
+  onOpenSlackConfig: () => void;
+  slackPreset: SlackPreset | null;
   onEnd: () => void;
   modalOpen: boolean;
 }
@@ -27,6 +30,8 @@ export function Ritual({
   onPhaseChange,
   onOpenLoad,
   onOpenShortcuts,
+  onOpenSlackConfig,
+  slackPreset,
   onEnd,
   modalOpen,
 }: Props) {
@@ -172,6 +177,20 @@ export function Ritual({
               <span className="icon-btn__badge">{session.actionItems.length}</span>
             )}
           </button>
+          <button
+            className="icon-btn"
+            onClick={onOpenSlackConfig}
+            aria-label="Configure Slack Integration"
+            title="Configure Slack"
+          >
+            <img
+              src={`${import.meta.env.BASE_URL}assets/slack-logo.png`}
+              alt=""
+              width={30}
+              height={30}
+              className="icon-btn__slack-logo"
+            />
+          </button>
           <button className="icon-btn" onClick={onOpenShortcuts} aria-label="Keyboard shortcuts">
             <Keyboard size={18} />
           </button>
@@ -221,6 +240,9 @@ export function Ritual({
       {endMeta && (
         <EndStandupDialog
           metadata={endMeta}
+          people={people}
+          slackPreset={slackPreset}
+          onConfigureSlack={onOpenSlackConfig}
           onResume={() => setEndMeta(null)}
           onEnd={onEnd}
         />

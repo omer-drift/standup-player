@@ -131,7 +131,7 @@
         },
         "channel": {
           "type": "string",
-          "description": "Optional Slack channel hint for automation"
+          "description": "Optional Slack channel hint for automation or docs. Not used for Send — the player stores webhook/channel in a local preset."
         }
       }
     },
@@ -491,6 +491,11 @@
         },
         "role": {
           "type": "string"
+        },
+        "slackUserId": {
+          "type": "string",
+          "pattern": "^[UW][A-Z0-9]{8,}$",
+          "description": "Slack member ID (e.g. U012ABCDEF) required for working <@U…> tags when posting action items. Without it, owners stay *Full Name* and in-message @Full Name mentions stay plain text. Webhook/channel are configured in the player UI, not here."
         },
         "status": {
           "$ref": "#/$defs/PersonStatus"

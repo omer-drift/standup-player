@@ -1,8 +1,9 @@
 # Daily Brief
 
-A beautiful, keyboard-first **Daily Brief Previewer** — a static single-page app
-(no backend) that loads a local `DailyBrief` JSON file and runs an interactive
-standup ritual that replaces Jira's person-walker standup.
+A beautiful, keyboard-first **Daily Brief Previewer** — a Vite SPA that loads a
+local `DailyBrief` JSON file and runs an interactive standup ritual that replaces
+Jira's person-walker standup. Production deploys on Vercel stay mostly static;
+optional `/api/send-slack` proxies action-item posts to a Slack Incoming Webhook.
 
 The ritual has two phases:
 
@@ -55,6 +56,26 @@ Selecting **End standup** first opens a recap. You can download exact JSON
 metadata, copy a readable Markdown summary, resume, or confirm ending. Confirming
 clears the brief and session and returns to the initial load screen; the timer
 preset is intentionally retained.
+
+### Slack action items
+
+Configure a Slack Incoming Webhook once in the player UI (**Configure Slack** on
+the load screen, the Slack icon in the ritual header, or **Slack** / the hint in
+the end-standup recap). Channel name + webhook are stored in `localStorage` and
+survive reloads — they are **not** part of the brief JSON.
+
+When both are set, the recap shows **Send to #channel** (with the Slack logo)
+alongside **Copy for Slack**. The player formats a polished Slack mrkdwn / Block
+Kit payload (bold title & owners, `•` bullets, `<@USER_ID>` when
+`people[].slackUserId` is set) and POSTs it through `/api/send-slack` so the
+browser never talks to `hooks.slack.com` directly (CORS). Without a local
+preset, only **Copy for Slack** is shown (with a hint to configure). Use
+**Test** in the config dialog to verify the webhook.
+
+Locally, `pnpm dev` / `pnpm preview` mount the same proxy via a Vite middleware.
+On Vercel, `api/send-slack.js` handles it. See
+[`docs/brief-schema-changelog-prompt.md`](./docs/brief-schema-changelog-prompt.md)
+for the generator-facing schema notes (`people[].slackUserId` only).
 
 ## Standup panel
 
@@ -163,11 +184,16 @@ is a read-only tool and never edits or saves the brief.
 schema/                     vendored JSON Schema (v2)
 public/demo/                bundled example briefs (default + leaderboard)
 public/schema/              downloadable exact schema copy
+public/assets/              static images (e.g. Slack logo)
+api/send-slack.js           Vercel proxy for Slack Incoming Webhooks
+server/slackSendProxy.mjs   shared proxy logic (Vite middleware + API)
+docs/brief-schema-changelog-prompt.md
+                            pasteable generator prompt + full schema
 scripts/sync-schema.mjs     keeps the public schema byte-identical
 src/
   App.tsx                   top-level orchestration + load/drag-drop
   types.ts                  TypeScript mirror of the schema
-  lib/                      validation, sorting, storage, icons, leaderboard
+  lib/                      validation, sorting, storage, icons, leaderboard, Slack
   hooks/                    keyboard + timer + reduced-motion hooks
   components/               ritual, insights, people walker, cards, timer, leaderboard
   styles/                   design tokens + global + component CSS

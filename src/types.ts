@@ -27,6 +27,7 @@ export interface Meta {
   subtitle?: string;
   team: { key: string; name: string };
   sources: string[];
+  /** Optional Slack channel hint for automation / docs (not used for Send). */
   channel?: string;
 }
 
@@ -156,6 +157,8 @@ export interface Person {
   displayName?: string;
   avatarUrl?: string;
   role?: string;
+  /** Slack member ID (U… / W…). Required for working <@ID> tags when posting. */
+  slackUserId?: string;
   status: PersonStatus;
   skipReason?: string;
   sortOrder?: number;

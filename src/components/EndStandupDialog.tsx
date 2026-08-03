@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
-import { Check, Copy, Download, Flag, ListChecks, Undo2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, Copy, Download, Flag, Loader2, Undo2 } from "lucide-react";
 import {
-  formatActionItemsForSlack,
+  buildSlackActionItemsPayload,
+  formatActionItemsPlain,
   groupActionItemsByOwner,
 } from "../lib/actionItems";
+import { sendActionItemsToSlack } from "../lib/sendSlack";
 import {
   formatDuration,
   metadataFilename,
@@ -11,22 +13,41 @@ import {
   type StandupMetadata,
 } from "../lib/metrics";
 import { copyText, downloadText } from "../lib/clipboard";
+import { isSlackPresetConfigured, type SlackPreset } from "../lib/storage";
+import type { Person } from "../types";
 
 interface Props {
   metadata: StandupMetadata;
+  people: Person[];
+  slackPreset: SlackPreset | null;
+  onConfigureSlack: () => void;
   onResume: () => void;
   onEnd: () => void;
 }
 
-export function EndStandupDialog({ metadata, onResume, onEnd }: Props) {
+export function EndStandupDialog({
+  metadata,
+  people,
+  slackPreset,
+  onConfigureSlack,
+  onResume,
+  onEnd,
+}: Props) {
   const [copied, setCopied] = useState<"summary" | "actions" | null>(null);
+  const [sendState, setSendState] = useState<
+    "idle" | "sending" | "sent" | "error"
+  >("idle");
+  const [sendError, setSendError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        onResume();
-      }
+      if (e.key !== "Escape") return;
+      const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+      const top = dialogs[dialogs.length - 1];
+      if (top && top !== dialogRef.current) return;
+      e.stopPropagation();
+      onResume();
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
@@ -38,6 +59,8 @@ export function EndStandupDialog({ metadata, onResume, onEnd }: Props) {
   ).length;
   const notReached = metadata.people.filter((p) => p.outcome === "not reached").length;
   const actionGroups = groupActionItemsByOwner(metadata.actionItems);
+  const canSendToSlack = isSlackPresetConfigured(slackPreset);
+  const channelLabel = slackPreset?.channelName?.trim() ?? "";
 
   const flashCopied = (kind: "summary" | "actions") => {
     setCopied(kind);
@@ -50,12 +73,36 @@ export function EndStandupDialog({ metadata, onResume, onEnd }: Props) {
   };
 
   const copyActionItems = async () => {
-    await copyText(formatActionItemsForSlack(metadata.actionItems));
+    await copyText(formatActionItemsPlain(metadata.actionItems));
     flashCopied("actions");
   };
 
+  const sendActionItems = async () => {
+    if (!slackPreset?.webhookUrl || sendState === "sending") return;
+    setSendState("sending");
+    setSendError(null);
+    const payload = buildSlackActionItemsPayload(metadata.actionItems, people);
+    const result = await sendActionItemsToSlack({
+      webhookUrl: slackPreset.webhookUrl,
+      payload,
+    });
+    if (result.ok) {
+      setSendState("sent");
+      window.setTimeout(() => setSendState("idle"), 2200);
+    } else {
+      setSendState("error");
+      setSendError(result.error);
+    }
+  };
+
   return (
-    <div className="modal" role="dialog" aria-modal="true" aria-label="End standup">
+    <div
+      ref={dialogRef}
+      className="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-label="End standup"
+    >
       <div className="modal__backdrop" onClick={onResume} />
       <div className="modal__panel modal__panel--tight">
         <header className="modal__head">
@@ -101,16 +148,71 @@ export function EndStandupDialog({ metadata, onResume, onEnd }: Props) {
             <div className="recap-actions__head">
               <h3>Action items</h3>
               {metadata.actionItems.length > 0 && (
-                <button className="btn btn--ghost btn--compact" onClick={() => void copyActionItems()}>
-                  {copied === "actions" ? (
-                    <Check size={16} aria-hidden />
-                  ) : (
-                    <ListChecks size={16} aria-hidden />
+                <div className="recap-actions__actions">
+                  <button
+                    type="button"
+                    className={
+                      canSendToSlack
+                        ? "btn btn--ghost btn--compact"
+                        : "btn btn--compact"
+                    }
+                    onClick={() => void copyActionItems()}
+                  >
+                    {copied === "actions" ? (
+                      <Check size={16} aria-hidden />
+                    ) : (
+                      <Copy size={16} aria-hidden />
+                    )}
+                    {copied === "actions" ? "Copied" : "Copy"}
+                  </button>
+                  {canSendToSlack && (
+                    <button
+                      type="button"
+                      className="btn btn--compact btn--slack"
+                      disabled={sendState === "sending"}
+                      onClick={() => void sendActionItems()}
+                    >
+                      {sendState === "sending" ? (
+                        <Loader2 size={18} className="is-spinning" aria-hidden />
+                      ) : sendState === "sent" ? (
+                        <Check size={18} aria-hidden />
+                      ) : (
+                        <img
+                          src={`${import.meta.env.BASE_URL}assets/slack-logo.png`}
+                          alt=""
+                          width={30}
+                          height={30}
+                          className="btn__slack-logo"
+                        />
+                      )}
+                      {sendState === "sending"
+                        ? "Sending…"
+                        : sendState === "sent"
+                          ? "Sent"
+                          : `Send to ${channelLabel}`}
+                    </button>
                   )}
-                  {copied === "actions" ? "Copied" : "Copy for Slack"}
-                </button>
+                </div>
               )}
             </div>
+            {!canSendToSlack && metadata.actionItems.length > 0 && (
+              <p className="recap-actions__hint">
+                <button type="button" className="link-btn" onClick={onConfigureSlack}>
+                  Configure Slack
+                </button>{" "}
+                to enable Send (channel + webhook, saved in this browser).
+              </p>
+            )}
+            {sendState === "error" && sendError && (
+              <p className="recap-actions__feedback recap-actions__feedback--error" role="alert">
+                {sendError}
+              </p>
+            )}
+            {sendState === "sent" && (
+              <p className="recap-actions__feedback recap-actions__feedback--ok" role="status">
+                Posted to {channelLabel}
+              </p>
+            )}
             {actionGroups.length === 0 ? (
               <p className="recap-actions__empty">No action items captured this daily.</p>
             ) : (

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
 import {
   MAX_ACTION_ITEM_MESSAGE_LENGTH,
@@ -9,6 +10,7 @@ import {
   type ActionItem,
 } from "../lib/actionItems";
 import type { Person } from "../types";
+import { useAnchoredMenuPosition } from "../hooks/useAnchoredMenuPosition";
 import { Avatar } from "./Avatar";
 import { PersonPicker } from "./PersonPicker";
 
@@ -43,7 +45,10 @@ export function ActionItemsDialog({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [mentionIndex, setMentionIndex] = useState(0);
   const [cursor, setCursor] = useState(0);
+  /** After Enter/click inserts a mention, keep the menu closed until the user types again. */
+  const [mentionActive, setMentionActive] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const mentionMenuRef = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -76,12 +81,26 @@ export function ActionItemsDialog({
     return filterMentionCandidates(people, mention.query);
   }, [mention, people]);
 
+  const mentionOpen = Boolean(
+    mentionActive && mention && mentionCandidates.length > 0,
+  );
+  const mentionMenuStyle = useAnchoredMenuPosition(
+    mentionOpen,
+    inputRef,
+    mentionMenuRef,
+    {
+      maxHeight: 220,
+      deps: [mentionCandidates.length, mention?.query],
+    },
+  );
+
   useEffect(() => {
     setMentionIndex(0);
   }, [mention?.query, mention?.start]);
 
   const applyMention = (person: Person) => {
     const next = insertMention(message, cursor, personDisplayName(person));
+    setMentionActive(false);
     setMessage(next.text);
     setCursor(next.cursor);
     requestAnimationFrame(() => {
@@ -89,6 +108,7 @@ export function ActionItemsDialog({
       if (!el) return;
       el.focus();
       el.setSelectionRange(next.cursor, next.cursor);
+      setCursor(next.cursor);
     });
   };
 
@@ -97,6 +117,7 @@ export function ActionItemsDialog({
     setMessage("");
     setOwnerId(defaultOwnerId ?? firstPersonId);
     setCursor(0);
+    setMentionActive(false);
   };
 
   const canSubmit =
@@ -124,6 +145,42 @@ export function ActionItemsDialog({
     setCursor(item.message.length);
     inputRef.current?.focus();
   };
+
+  const mentionMenu =
+    mentionOpen && mention ? (
+      <ul
+        ref={mentionMenuRef}
+        className="mention-menu mention-menu--portal"
+        role="listbox"
+        aria-label="Mention someone"
+        style={mentionMenuStyle}
+      >
+        {mentionCandidates.map((person, index) => {
+          const name = personDisplayName(person);
+          return (
+            <li key={person.id}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={index === mentionIndex}
+                className={`mention-menu__option${index === mentionIndex ? " is-active" : ""}`}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  applyMention(person);
+                }}
+              >
+                <Avatar
+                  className="mention-menu__avatar"
+                  name={name}
+                  url={person.avatarUrl}
+                />
+                <span>@{name}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    ) : null;
 
   return (
     <div className="modal" role="dialog" aria-modal="true" aria-label="Action items">
@@ -206,13 +263,23 @@ export function ActionItemsDialog({
                 placeholder="Short action — type @ to mention someone"
                 value={message}
                 onChange={(e) => {
-                  setMessage(e.target.value);
-                  setCursor(e.target.selectionStart ?? e.target.value.length);
+                  const value = e.target.value;
+                  const nextCursor = e.target.selectionStart ?? value.length;
+                  setMessage(value);
+                  setCursor(nextCursor);
+                  // Typing (including a new @) can open the menu again.
+                  const nextMention = activeMentionQuery(value, nextCursor);
+                  setMentionActive(
+                    Boolean(
+                      nextMention &&
+                        filterMentionCandidates(people, nextMention.query).length > 0,
+                    ),
+                  );
                 }}
                 onClick={(e) => setCursor(e.currentTarget.selectionStart ?? 0)}
                 onKeyUp={(e) => setCursor(e.currentTarget.selectionStart ?? 0)}
                 onKeyDown={(e) => {
-                  if (mentionCandidates.length > 0) {
+                  if (mentionOpen) {
                     if (e.key === "ArrowDown") {
                       e.preventDefault();
                       setMentionIndex((i) => (i + 1) % mentionCandidates.length);
@@ -238,34 +305,6 @@ export function ActionItemsDialog({
                   }
                 }}
               />
-              {mention && mentionCandidates.length > 0 && (
-                <ul className="mention-menu" role="listbox" aria-label="Mention someone">
-                  {mentionCandidates.map((person, index) => {
-                    const name = personDisplayName(person);
-                    return (
-                      <li key={person.id}>
-                        <button
-                          type="button"
-                          role="option"
-                          aria-selected={index === mentionIndex}
-                          className={`mention-menu__option${index === mentionIndex ? " is-active" : ""}`}
-                          onMouseDown={(e) => {
-                            e.preventDefault();
-                            applyMention(person);
-                          }}
-                        >
-                          <Avatar
-                            className="mention-menu__avatar"
-                            name={name}
-                            url={person.avatarUrl}
-                          />
-                          <span>@{name}</span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
             </div>
             <div className="action-item-form__meta">
               <span>
@@ -298,6 +337,7 @@ export function ActionItemsDialog({
           </button>
         </footer>
       </div>
+      {mentionMenu && createPortal(mentionMenu, document.body)}
     </div>
   );
 }
