@@ -85,6 +85,8 @@ export interface LeaderboardEntry {
   emoji?: string;
   headline: string;
   detail?: string;
+  /** Absolute impact for the window, 1–5. Never derived from rank. */
+  stars?: number;
   score?: number;
   scoreDisplay?: string;
   movement?: MovementDirection;

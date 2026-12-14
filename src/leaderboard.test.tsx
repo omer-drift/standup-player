@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { LeaderboardCard } from "./components/LeaderboardCard";
 import { podiumHasTies, resolveDisplay } from "./lib/leaderboard";
+import { validateBrief } from "./lib/validate";
+import leaderboardDemo from "../public/demo/daily-brief.leaderboard.example.json";
 import type {
   InsightCard,
   LeaderboardDisplay,
@@ -132,6 +134,33 @@ describe("LeaderboardCard rendering", () => {
     expect(container.querySelector(".lb-score")).toBeNull();
   });
 
+  it("draws the entry's stars on podium tiles and list rows", () => {
+    const { container } = renderCard(
+      viz(
+        [entry(1, { stars: 2 }), entry(2, { stars: 4 }), entry(3, { stars: 1 }), entry(4, { stars: 5 })],
+        { layout: "podium_and_list" },
+      ),
+    );
+    const champion = container.querySelector(".lb-podium__item--1")!;
+    expect(champion.querySelector(".lb-stars")).toHaveAccessibleName("2 stars");
+    expect(champion.querySelectorAll(".lb-stars svg")).toHaveLength(2);
+    expect(champion.querySelector("[data-lb-entry]")!.getAttribute("aria-label")).toContain(
+      "2 stars",
+    );
+
+    const third = container.querySelector(".lb-podium__item--3")!;
+    expect(third.querySelector(".lb-stars")).toHaveAccessibleName("1 star");
+    expect(third.querySelectorAll(".lb-stars svg")).toHaveLength(1);
+
+    const row = container.querySelector(".lb-row-item")!;
+    expect(row.querySelectorAll(".lb-stars svg")).toHaveLength(5);
+  });
+
+  it("draws no star row when an entry has no stars", () => {
+    const { container } = renderCard(viz([entry(1), entry(2)], { layout: "ranked_list" }));
+    expect(container.querySelector(".lb-stars")).toBeNull();
+  });
+
   it("expands an entry to reveal its detail on click", () => {
     const { container } = renderCard(
       viz([entry(1, { detail: "The full story." })], { layout: "ranked_list" }),
@@ -182,5 +211,25 @@ describe("LeaderboardCard rendering", () => {
       card({ highlight: true }),
     );
     expect(container.querySelector(".lb-confetti")).toBeNull();
+  });
+});
+
+describe("leaderboard stars validation", () => {
+  function briefWithFirstStars(stars: unknown) {
+    const brief = structuredClone(leaderboardDemo) as typeof leaderboardDemo;
+    const card = brief.insights.flatMap((group) => group.cards).find((c) => "visualization" in c)!;
+    (card.visualization!.entries[0] as Record<string, unknown>).stars = stars;
+    return brief;
+  }
+
+  it("accepts stars from 1 to 5", () => {
+    expect(validateBrief(briefWithFirstStars(1)).ok).toBe(true);
+    expect(validateBrief(briefWithFirstStars(5)).ok).toBe(true);
+  });
+
+  it("rejects stars outside 1 to 5 or not whole", () => {
+    expect(validateBrief(briefWithFirstStars(0)).ok).toBe(false);
+    expect(validateBrief(briefWithFirstStars(6)).ok).toBe(false);
+    expect(validateBrief(briefWithFirstStars(2.5)).ok).toBe(false);
   });
 });

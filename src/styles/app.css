@@ -2192,6 +2192,14 @@ code {
   border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
   white-space: nowrap;
 }
+.lb-stars {
+  display: inline-flex;
+  gap: 0.1rem;
+  color: var(--c-amber);
+}
+.lb-stars svg {
+  fill: currentColor;
+}
 .lb-chip {
   font-size: 0.72rem;
   font-weight: 600;

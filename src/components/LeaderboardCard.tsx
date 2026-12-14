@@ -14,6 +14,7 @@ import {
   Medal,
   Minus,
   Sparkles,
+  Star,
   Trophy,
 } from "lucide-react";
 import type {
@@ -81,6 +82,22 @@ function ScoreBlock({
   );
 }
 
+function starsLabel(count: number): string {
+  return count === 1 ? "1 star" : `${count} stars`;
+}
+
+/** Draws only the stars the entry earned; the schema keeps `stars` between 1 and 5. */
+function Stars({ count }: { count?: number }) {
+  if (typeof count !== "number") return null;
+  return (
+    <span className="lb-stars" role="img" aria-label={starsLabel(count)}>
+      {Array.from({ length: count }, (_, i) => (
+        <Star key={i} size={15} aria-hidden />
+      ))}
+    </span>
+  );
+}
+
 function Badge({ badge }: { badge: NonNullable<LeaderboardEntry["badge"]> }) {
   const Icon = resolveIcon(badge.icon);
   return (
@@ -92,7 +109,9 @@ function Badge({ badge }: { badge: NonNullable<LeaderboardEntry["badge"]> }) {
 }
 
 function announce(entry: LeaderboardEntry, showScores: boolean, showMovement: boolean): string {
-  const parts = [`Rank ${entry.rankLabel ?? entry.rank}`, entry.displayName || entry.name, entry.headline];
+  const parts = [`Rank ${entry.rankLabel ?? entry.rank}`, entry.displayName || entry.name];
+  if (typeof entry.stars === "number") parts.push(starsLabel(entry.stars));
+  parts.push(entry.headline);
   if (showScores) {
     const value = entry.scoreDisplay ?? (typeof entry.score === "number" ? String(entry.score) : null);
     if (value != null) parts.push(`score ${value}`);
@@ -254,6 +273,7 @@ export function LeaderboardCard({ visualization, card, accent, style }: Props) {
             />
           )}
           <span className="lb-tile__name">{entry.displayName || entry.name}</span>
+          <Stars count={entry.stars} />
           <span className="lb-tile__headline">{entry.headline}</span>
           {entry.badge && <Badge badge={entry.badge} />}
           {display.showScores && <ScoreBlock entry={entry} scoreLabel={visualization.scoreLabel} />}
@@ -317,6 +337,7 @@ export function LeaderboardCard({ visualization, card, accent, style }: Props) {
             )}
             <span className="lb-row__body">
               <span className="lb-row__name">{entry.displayName || entry.name}</span>
+              <Stars count={entry.stars} />
               <span className="lb-row__headline">{entry.headline}</span>
             </span>
             {entry.badge && <Badge badge={entry.badge} />}
