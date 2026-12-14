@@ -142,15 +142,18 @@ describe("LeaderboardCard rendering", () => {
       ),
     );
     const champion = container.querySelector(".lb-podium__item--1")!;
-    expect(champion.querySelector(".lb-stars")).toHaveAccessibleName("2 of 5 stars");
-    expect(champion.querySelectorAll(".lb-star")).toHaveLength(5);
-    expect(champion.querySelectorAll(".lb-star--filled")).toHaveLength(2);
+    expect(champion.querySelector(".lb-stars")).toHaveAccessibleName("2 stars");
+    expect(champion.querySelectorAll(".lb-stars svg")).toHaveLength(2);
     expect(champion.querySelector("[data-lb-entry]")!.getAttribute("aria-label")).toContain(
-      "2 of 5 stars",
+      "2 stars",
     );
 
+    const third = container.querySelector(".lb-podium__item--3")!;
+    expect(third.querySelector(".lb-stars")).toHaveAccessibleName("1 star");
+    expect(third.querySelectorAll(".lb-stars svg")).toHaveLength(1);
+
     const row = container.querySelector(".lb-row-item")!;
-    expect(row.querySelectorAll(".lb-star--filled")).toHaveLength(5);
+    expect(row.querySelectorAll(".lb-stars svg")).toHaveLength(5);
   });
 
   it("draws no star row when an entry has no stars", () => {

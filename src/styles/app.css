@@ -2195,10 +2195,9 @@ code {
 .lb-stars {
   display: inline-flex;
   gap: 0.1rem;
-  color: var(--ink-300);
-}
-.lb-star--filled {
   color: var(--c-amber);
+}
+.lb-stars svg {
   fill: currentColor;
 }
 .lb-chip {
