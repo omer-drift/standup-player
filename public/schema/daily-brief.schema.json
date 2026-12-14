@@ -409,6 +409,12 @@
         "score": {
           "type": "number"
         },
+        "stars": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "Absolute impact from fixed thresholds"
+        },
         "scoreDisplay": {
           "type": "string",
           "description": "Formatted score such as 9.4 or 3 big wins"
